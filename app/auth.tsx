@@ -2,10 +2,11 @@ import {
   View,
   Text,
   ImageBackground,
-  TextInput,
+  // TextInput,
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
 } from "react-native";
 import * as zod from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -17,7 +18,12 @@ import { Toast } from "react-native-toast-notifications";
 import * as SecureStore from "expo-secure-store";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { setUser } from "@/redux/appSlice";
-import { useLoginMutation, useRegisterMutation } from "@/redux/slices/authApiSlice";
+import {
+  useLoginMutation,
+  useRegisterMutation,
+} from "@/redux/slices/authApiSlice";
+import AuthInput from "@/components/AuthInput";
+import { useState } from "react";
 
 // auth scemas
 const loginSchema = zod.object({
@@ -28,7 +34,9 @@ const loginSchema = zod.object({
 });
 
 const registerSchema = zod.object({
-  userName: zod.string().min(2, { message: "Username must be at least 2 characters" }),
+  userName: zod
+    .string()
+    .min(2, { message: "Username must be at least 2 characters" }),
   email: zod.string().email({ message: "Invalid email address" }),
   password: zod
     .string()
@@ -41,7 +49,7 @@ export default function Auth() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const user = useAppSelector((state) => state.app.user);
-
+  const [activeTab, setActiveTab] = useState<"login" | "register">("login");
   const [login] = useLoginMutation();
   const [register] = useRegisterMutation();
 
@@ -53,12 +61,6 @@ export default function Auth() {
   //     password: "",
   //   },
   // });
-
-  // redirect if already logged in
-  if (user) {
-    router.replace("/(shop)");
-    return null;
-  }
 
   const loginForm = useForm({
     resolver: zodResolver(loginSchema),
@@ -90,26 +92,50 @@ export default function Auth() {
       await SecureStore.setItemAsync("refreshToken", result.refreshToken);
 
       // store tokens in redux
-      dispatch(setUser({
-        accessToken: result.accessToken,
-        refreshToken: result.refreshToken,
-      }));
+      dispatch(
+        setUser({
+          accessToken: result.accessToken,
+          refreshToken: result.refreshToken,
+        })
+      );
 
-      Toast.show("Signed in successfully", { type: "success", placement: "top", duration: 1500 });
+      Toast.show("Signed in successfully", {
+        type: "success",
+        placement: "top",
+        duration: 1500,
+      });
       router.replace("/(shop)");
     } catch (error) {
-      Toast.show("Invalid email or password", { type: "danger", placement: "top", duration: 2000 });
+      Toast.show("Invalid email or password", {
+        type: "danger",
+        placement: "top",
+        duration: 2000,
+      });
     }
   };
 
   const handleRegister = async (data: zod.infer<typeof registerSchema>) => {
     try {
       await register(data).unwrap();
-      Toast.show("Account created! Please sign in.", { type: "success", placement: "top", duration: 2000 });
+      Toast.show("Account created! Please sign in.", {
+        type: "success",
+        placement: "top",
+        duration: 2000,
+      });
     } catch (error) {
-      Toast.show("Registration failed. Try again.", { type: "danger", placement: "top", duration: 2000 });
+      Toast.show("Registration failed. Try again.", {
+        type: "danger",
+        placement: "top",
+        duration: 2000,
+      });
     }
   };
+
+  // redirect if already logged in
+  if (user) {
+    router.replace("/(shop)");
+    return null;
+  }
 
   return (
     <ImageBackground
@@ -121,144 +147,168 @@ export default function Auth() {
     >
       {/* Dark Overlay */}
       <View className="flex-1 bg-black/60">
-      {/* <Stack.Screen options={{ headerShown: false }} /> */}
+        {/* <Stack.Screen options={{ headerShown: false }} /> */}
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : "height"}
           className="flex-1 justify-center px-6"
         >
-          <View className="rounded-3xl bg-white/10 p-6 backdrop-blur-lg">
+          <View className="rounded-3xl bg-white/10 p-6 mt-20">
             {/* Header */}
-            <View className="mb-8">
-              <Text className="text-4xl font-bold text-white">Welcome</Text>
+            <Text className="text-4xl font-bold text-white mb-2">
+              {activeTab === "login" ? "Welcome back" : "Create account"}
+            </Text>
+            <Text className="text-base text-gray-300 mb-6">
+              {activeTab === "login"
+                ? "Sign in to continue"
+                : "Sign up to get started"}
+            </Text>
 
-              <Text className="mt-2 text-base text-gray-300">
-                Sign in to continue
-              </Text>
+            {/* Tab Toggle */}
+            <View className="flex-row bg-white/10 rounded-2xl p-1 mb-6">
+              <TouchableOpacity
+                onPress={() => setActiveTab("login")}
+                className={`flex-1 py-2 rounded-xl ${
+                  activeTab === "login" ? "bg-indigo-500" : "bg-transparent"
+                }`}
+              >
+                <Text className="text-center text-white font-semibold">
+                  Sign In
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => setActiveTab("register")}
+                className={`flex-1 py-2 rounded-xl ${
+                  activeTab === "register" ? "bg-indigo-500" : "bg-transparent"
+                }`}
+              >
+                <Text className="text-center text-white font-semibold">
+                  Sign Up
+                </Text>
+              </TouchableOpacity>
             </View>
 
-
-            {/* Register */}
-            <Controller
-              control={registerForm.control}
-              name="userName"
-              render={({
-                field: { value, onChange, onBlur },
-                fieldState: { error },
-              }) => (
-                <View className="mb-5">
-                  <TextInput
-                    placeholder="Username (for sign up)"
-                    value={value}
-                    onChangeText={onChange}
-                    onBlur={onBlur}
-                    placeholderTextColor="#9ca3af"
-                    autoCapitalize="none"
-                    // editable={!formState.isSubmitting}
-                    className="rounded-2xl border border-white/20 bg-white/15 px-4 py-4 text-white"
-                  />
-
-                  {error && (
-                    <Text className="mt-2 text-sm text-red-400">
-                      {error.message}
-                    </Text>
+            {/* LOGIN FORM */}
+            {activeTab === "login" && (
+              <View>
+                <Controller
+                  control={loginForm.control}
+                  name="email"
+                  render={({
+                    field: { value, onChange, onBlur },
+                    fieldState: { error },
+                  }) => (
+                    <AuthInput
+                      placeholder="Email"
+                      value={value}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      error={error?.message}
+                      keyboardType="email-address"
+                    />
                   )}
-                </View>
-              )}
-            />
+                />
 
-            {/* Shared field */}
-            <Controller
-              control={loginForm.control}
-              name="email"
-              render={({
-                field: { value, onChange, onBlur },
-                fieldState: { error },
-              }) => (
-                <View className="mb-6">
-                  <TextInput
-                    placeholder="Email"
-                    value={value}
-                    // onChangeText={onChange}
-                    onChangeText={(text) => {
-                      onChange(text);
-                      registerForm.setValue("email", text);
-                    }}
-                    onBlur={onBlur}
-                    secureTextEntry
-                    placeholderTextColor="#9ca3af"
-                    autoCapitalize="none"
-                    // editable={!formState.isSubmitting}
-                    keyboardType="email-address"
-                    className="rounded-2xl border border-white/20 bg-white/15 px-4 py-4 text-white"
-                  />
-
-                  {error && (
-                    <Text className="mt-2 text-sm text-red-400">
-                      {error.message}
-                    </Text>
+                <Controller
+                  control={loginForm.control}
+                  name="password"
+                  render={({
+                    field: { value, onChange, onBlur },
+                    fieldState: { error },
+                  }) => (
+                    <AuthInput
+                      placeholder="Password"
+                      value={value}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      error={error?.message}
+                      secureTextEntry
+                    />
                   )}
-                </View>
-              )}
-            />
+                />
 
-            {/* Shared field */}
-            <Controller
-              control={loginForm.control}
-              name="password"
-              render={({
-                field: { value, onChange, onBlur },
-                fieldState: { error },
-              }) => (
-                <View className="mb-6">
-                  <TextInput
-                    placeholder="Password"
-                    value={value}
-                    // onChangeText={onChange}
-                    onChangeText={(text) => {
-                      onChange(text);
-                      registerForm.setValue("password", text);
-                    }}
-                    onBlur={onBlur}
-                    secureTextEntry
-                    placeholderTextColor="#9ca3af"
-                    autoCapitalize="none"
-                    // editable={!formState.isSubmitting}
-                    className="rounded-2xl border border-white/20 bg-white/15 px-4 py-4 text-white"
-                  />
+                <TouchableOpacity
+                  onPress={loginForm.handleSubmit(handleLogin)}
+                  disabled={loginForm.formState.isSubmitting}
+                  className="mt-2 rounded-2xl bg-indigo-500 py-4"
+                >
+                  <Text className="text-center text-base font-semibold text-white">
+                    Sign In
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
 
-                  {error && (
-                    <Text className="mt-2 text-sm text-red-400">
-                      {error.message}
-                    </Text>
+            {/* REGISTER FORM */}
+            {activeTab === "register" && (
+              <View>
+                <Controller
+                  control={registerForm.control}
+                  name="userName"
+                  render={({
+                    field: { value, onChange, onBlur },
+                    fieldState: { error },
+                  }) => (
+                    <AuthInput
+                      placeholder="Username"
+                      value={value}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      error={error?.message}
+                    />
                   )}
-                </View>
-              )}
-            />
+                />
 
-            {/* Sign In */}
-            <TouchableOpacity
-              onPress={loginForm.handleSubmit(handleLogin)}
-              disabled={loginForm.formState.isSubmitting}
-              className="mb-4 rounded-2xl bg-indigo-500 py-4"
-            >
-              <Text className="text-center text-base font-semibold text-white">
-                Sign In
-              </Text>
-            </TouchableOpacity>
+                <Controller
+                  control={registerForm.control}
+                  name="email"
+                  render={({
+                    field: { value, onChange, onBlur },
+                    fieldState: { error },
+                  }) => (
+                    <AuthInput
+                      placeholder="Email"
+                      value={value}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      error={error?.message}
+                      keyboardType="email-address"
+                    />
+                  )}
+                />
 
-            {/* Sign Up */}
-            <TouchableOpacity
-              onPress={registerForm.handleSubmit(handleRegister)}
-              disabled={registerForm.formState.isSubmitting}
-              className="rounded-2xl border border-white/30 py-4"
-            >
-              <Text className="text-center text-base font-semibold text-white">
-                Sign Up
-              </Text>
-            </TouchableOpacity>
+                <Controller
+                  control={registerForm.control}
+                  name="password"
+                  render={({
+                    field: { value, onChange, onBlur },
+                    fieldState: { error },
+                  }) => (
+                    <AuthInput
+                      placeholder="Password"
+                      value={value}
+                      onChangeText={onChange}
+                      onBlur={onBlur}
+                      error={error?.message}
+                      secureTextEntry
+                    />
+                  )}
+                />
+
+                <TouchableOpacity
+                  onPress={registerForm.handleSubmit(handleRegister)}
+                  disabled={registerForm.formState.isSubmitting}
+                  className="mt-2 rounded-2xl bg-indigo-500 py-4"
+                >
+                  <Text className="text-center text-base font-semibold text-white">
+                    Sign Up
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
         </KeyboardAvoidingView>
       </View>
     </ImageBackground>
   );
-}
+};

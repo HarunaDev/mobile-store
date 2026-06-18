@@ -3,7 +3,7 @@ import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { logOut, setTokens } from "./appSlice";
 import type { RootState } from "./store";
 
-const BASE_URL = "http://192.168.0.194:5010/api";
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL;
 
 // base query with header
 const rawBaseQuery = fetchBaseQuery({
