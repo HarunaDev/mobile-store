@@ -11,7 +11,7 @@ import {
 import * as zod from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 // import { supabase } from "@/lib/supabase";
 import { Toast } from "react-native-toast-notifications";
 // import { useAuth } from "@/providers/auth-provider";
@@ -47,7 +47,7 @@ export default function Auth() {
   // const { session } = useAuth();
 
   const dispatch = useAppDispatch();
-  const router = useRouter();
+  // const router = useRouter();
   const user = useAppSelector((state) => state.app.user);
   const [activeTab, setActiveTab] = useState<"login" | "register">("login");
   const [login] = useLoginMutation();
@@ -104,7 +104,7 @@ export default function Auth() {
         placement: "top",
         duration: 1500,
       });
-      router.replace("/(shop)");
+      <Redirect href="/(shop)"/>;
     } catch (error) {
       Toast.show("Invalid email or password", {
         type: "danger",
@@ -133,8 +133,7 @@ export default function Auth() {
 
   // redirect if already logged in
   if (user) {
-    router.replace("/(shop)");
-    return null;
+    return <Redirect href="/(shop)" />;
   }
 
   return (
@@ -311,4 +310,4 @@ export default function Auth() {
       </View>
     </ImageBackground>
   );
-};
+}
