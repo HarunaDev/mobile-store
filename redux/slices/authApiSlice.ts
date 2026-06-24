@@ -1,21 +1,5 @@
+import { AuthResponse, LoginRequest, RegisterRequest } from "@/types/auth";
 import { baseApi } from "../baseApiSlice";
-
-// Types
-export interface LoginRequest {
-  email: string;
-  password: string;
-}
-
-export interface RegisterRequest {
-  userName: string;
-  email: string;
-  password: string;
-}
-
-export interface AuthResponse {
-  accessToken: string;
-  refreshToken: string;
-}
 
 // inject endpoints
 export const authApiSlice = baseApi.injectEndpoints({

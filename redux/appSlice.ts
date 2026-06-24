@@ -1,6 +1,7 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 export interface User {
+  userId: string;
   accessToken: string;
   refreshToken: string;
 }
@@ -12,9 +13,9 @@ interface AppState {
 }
 
 const initialState: AppState = {
-    user: null,
-    isAuthenticated: false,
-    userInfo: undefined
+  user: null,
+  isAuthenticated: false,
+  userInfo: undefined,
 };
 
 const appSlice = createSlice({
@@ -30,7 +31,7 @@ const appSlice = createSlice({
     // 🔁 Update only tokens
     setTokens(
       state,
-      action: PayloadAction<{ accessToken: string; refreshToken?: string; }>
+      action: PayloadAction<{ accessToken: string; refreshToken?: string }>
     ) {
       if (state.user) {
         state.user.accessToken = action.payload.accessToken;
@@ -40,23 +41,6 @@ const appSlice = createSlice({
         }
       }
     },
-
-    // 👤 Update profile after onboarding
-    // updateProfile(
-    //   state,
-    //   action: PayloadAction<{
-    //     handle: string;
-    //     recoveryEmail?: string;
-    //   }>
-    // ) {
-    //   if (state.user) {
-    //     state.user = {
-    //       ...state.user,
-    //       firstName: action.payload.handle,
-    //       email: action.payload.recoveryEmail || state.user.email,
-    //     };
-    //   }
-    // },
 
     // 🚪 Logout
     logOut(state) {
@@ -69,7 +53,7 @@ const appSlice = createSlice({
 export const {
   setUser,
   setTokens,
-//   updateProfile,
+  //   updateProfile,
   logOut,
 } = appSlice.actions;
 

@@ -11,7 +11,7 @@ import {
 import * as zod from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
-import { Redirect, useRouter } from "expo-router";
+import { Redirect, router, useRouter } from "expo-router";
 // import { supabase } from "@/lib/supabase";
 import { Toast } from "react-native-toast-notifications";
 // import { useAuth } from "@/providers/auth-provider";
@@ -24,6 +24,7 @@ import {
 } from "@/redux/slices/authApiSlice";
 import AuthInput from "@/components/AuthInput";
 import { useState } from "react";
+import { getErrorMessage } from "@/utils/rtkQueryError";
 
 // auth scemas
 const loginSchema = zod.object({
@@ -43,6 +44,9 @@ const registerSchema = zod.object({
     .min(6, { message: "Password must be at least 6 characters long" }),
 });
 
+type LoginFormData = zod.infer<typeof loginSchema>;
+type RegisterFormData = zod.infer<typeof registerSchema>;
+
 export default function Auth() {
   // const { session } = useAuth();
 
@@ -53,60 +57,45 @@ export default function Auth() {
   const [login] = useLoginMutation();
   const [register] = useRegisterMutation();
 
-  // if (session) return <Redirect href='/' />
-  // const { control, handleSubmit, formState } = useForm({
-  //   resolver: zodResolver(authSchema),
-  //   defaultValues: {
-  //     email: "",
-  //     password: "",
-  //   },
-  // });
-
-  const loginForm = useForm({
+  const loginForm = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
   });
 
-  const registerForm = useForm({
+  const registerForm = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
     defaultValues: { userName: "", email: "", password: "" },
   });
 
-  const handleLogin = async (data: zod.infer<typeof loginSchema>) => {
-    // const { error } = await supabase.auth.signInWithPassword(data);
-
-    // if (error) {
-    //   alert(error.message);
-    // } else {
-    //   Toast.show('Signed in successfully', {
-    //     type: 'success',
-    //     placement: 'top',
-    //     duration: 1500,
-    //   })
-    // }
+  const handleLogin = async (data: LoginFormData): Promise<void> => {
 
     try {
       const result = await login(data).unwrap();
 
-      // store refresh token securely on device
-      await SecureStore.setItemAsync("refreshToken", result.refreshToken);
+      const userId = result.data.userId;
+      const accessToken = result?.data?.tokens?.accessToken;
+      const refreshToken = result?.data?.tokens?.refreshToken;
+
+      // store token securely on device
+      await SecureStore.setItemAsync("userId", userId);
+      await SecureStore.setItemAsync("accessToken", accessToken);
+      await SecureStore.setItemAsync("refreshToken", refreshToken);
 
       // store tokens in redux
       dispatch(
         setUser({
-          accessToken: result.accessToken,
-          refreshToken: result.refreshToken,
+          userId, accessToken, refreshToken
         })
       );
 
-      Toast.show("Signed in successfully", {
+      Toast.show(result.message, {
         type: "success",
         placement: "top",
         duration: 1500,
       });
-      <Redirect href="/(shop)"/>;
+      router.replace("/(shop)");
     } catch (error) {
-      Toast.show("Invalid email or password", {
+      Toast.show(getErrorMessage(error), {
         type: "danger",
         placement: "top",
         duration: 2000,
@@ -114,7 +103,7 @@ export default function Auth() {
     }
   };
 
-  const handleRegister = async (data: zod.infer<typeof registerSchema>) => {
+  const handleRegister = async (data: RegisterFormData): Promise<void> => {
     try {
       await register(data).unwrap();
       Toast.show("Account created! Please sign in.", {
@@ -122,6 +111,7 @@ export default function Auth() {
         placement: "top",
         duration: 2000,
       });
+      setActiveTab("login");
     } catch (error) {
       Toast.show("Registration failed. Try again.", {
         type: "danger",
