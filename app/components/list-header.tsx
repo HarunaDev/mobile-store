@@ -83,7 +83,7 @@ export default function ListHeader() {
           data={categories}
           horizontal
           showsHorizontalScrollIndicator={false}
-          keyExtractor={(item) => item.name}
+          keyExtractor={(item) => item.id.toString()}
           renderItem={({ item }) => (
             <Link asChild href={`/categories/${item.id}`}>
               <Pressable className="mr-4 items-center">
