@@ -12,6 +12,7 @@ import { useGetCategoriesQuery } from "@/redux/slices/categoryApiSlice";
 import { Link } from "expo-router";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { logOut } from "@/redux/appSlice";
+import { useGetUserQuery } from "@/redux/slices/userApiSlice";
 // import { useCartStore } from '@/store/cart-store'
 // import { supabase } from '@/lib/supabase'
 
@@ -19,7 +20,9 @@ export default function ListHeader() {
   // const {getItemCount} = useCartStore();
 
   const dispatch = useAppDispatch();
+  const userId = useAppSelector((state) => state.app.user?.userId);
   const { data: categories = [] } = useGetCategoriesQuery();
+  const { data: user } = useGetUserQuery(userId as string, {skip: !userId});
 
   const handleSignOut = () => {
     dispatch(logOut());
@@ -36,7 +39,7 @@ export default function ListHeader() {
             className="w-10 h-10 rounded-full"
           />
           <Text className="text-lg font-semibold text-gray-800">
-            Hello Shopper
+          {user ? `Hello ${user.userName}` : "Hello Shopper"}
           </Text>
         </View>
 
