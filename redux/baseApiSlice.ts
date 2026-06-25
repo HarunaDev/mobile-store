@@ -1,4 +1,8 @@
-import type { BaseQueryFn, FetchArgs, FetchBaseQueryError } from "@reduxjs/toolkit/query";
+import type {
+  BaseQueryFn,
+  FetchArgs,
+  FetchBaseQueryError,
+} from "@reduxjs/toolkit/query";
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { logOut, setTokens } from "./appSlice";
 import type { RootState } from "./store";
@@ -7,18 +11,18 @@ const BASE_URL = process.env.EXPO_PUBLIC_API_URL;
 
 // base query with header
 const rawBaseQuery = fetchBaseQuery({
-    baseUrl: BASE_URL,
-    prepareHeaders: (headers, { getState }) => {
-        const state = getState() as RootState;
-        const token = state.app.user?.accessToken;
+  baseUrl: BASE_URL,
+  prepareHeaders: (headers, { getState }) => {
+    const state = getState() as RootState;
+    const token = state.app.user?.accessToken;
 
-        if (token) {
-            headers.set("Authorization", `Bearer ${token}`);
-        }
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
 
-        headers.set("Content-Type", "application/json");
-        return headers;
-    },
+    headers.set("Content-Type", "application/json");
+    return headers;
+  },
 });
 
 // 🔹 Re-auth wrapper
@@ -47,11 +51,16 @@ const baseQueryWithReauth: BaseQueryFn<
       );
 
       if (refreshResult.data) {
-        const { accessToken } = refreshResult.data as {
-          accessToken: string;
-        };
 
-        api.dispatch(setTokens({ accessToken }));
+        const { accessToken, refreshToken } = (
+          refreshResult.data as {
+            success: boolean;
+            message: string;
+            data: { accessToken: string; refreshToken: string };
+          }
+        ).data;
+
+        api.dispatch(setTokens({ accessToken, refreshToken }));
 
         // 🔁 retry original request
         result = await rawBaseQuery(args, api, extraOptions);
@@ -68,7 +77,7 @@ const baseQueryWithReauth: BaseQueryFn<
 
 // create api
 export const baseApi = createApi({
-    reducerPath: "api",
-    baseQuery: baseQueryWithReauth,
-    endpoints: () => ({}),
+  reducerPath: "api",
+  baseQuery: baseQueryWithReauth,
+  endpoints: () => ({}),
 });

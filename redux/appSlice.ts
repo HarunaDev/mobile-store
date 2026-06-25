@@ -1,4 +1,5 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export interface User {
   userId: string;
@@ -26,6 +27,7 @@ const appSlice = createSlice({
     setUser(state, action: PayloadAction<User>) {
       state.user = action.payload;
       state.isAuthenticated = true;
+      AsyncStorage.setItem("user", JSON.stringify(action.payload));
     },
 
     // 🔁 Update only tokens
@@ -39,6 +41,7 @@ const appSlice = createSlice({
         if (action.payload.refreshToken) {
           state.user.refreshToken = action.payload.refreshToken;
         }
+        AsyncStorage.setItem("user", JSON.stringify(state.user));
       }
     },
 
@@ -46,6 +49,7 @@ const appSlice = createSlice({
     logOut(state) {
       state.user = null;
       state.isAuthenticated = false;
+      AsyncStorage.removeItem("user");
     },
   },
 });

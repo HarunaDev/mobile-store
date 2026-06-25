@@ -4,7 +4,7 @@ import { Redirect, Stack, useLocalSearchParams } from "expo-router";
 import { useToast } from "react-native-toast-notifications";
 import { PRODUCTS } from "@/assets/products";
 import { useCartStore } from "@/store/cart-store";
-import { useGetProductQuery } from "@/redux/slices/productApiSlice";
+import { useGetProductByIdQuery } from "@/redux/slices/productApiSlice";
 
 export default function ProductDetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -15,7 +15,7 @@ export default function ProductDetails() {
   const {
     data: product,
     isLoading,
-  } = useGetProductQuery(Number(id));
+  } = useGetProductByIdQuery(Number(id));
 
   if (isLoading) {
     return (
@@ -81,6 +81,17 @@ export default function ProductDetails() {
         className="w-full h-72"
         resizeMode="cover"
       /> */}
+      {product.imageUrl ? (
+          <Image
+            source={{ uri: product.imageUrl }}
+            className="w-full h-72"
+            resizeMode="cover"
+          />
+        ) : (
+          <View className="w-full h-40 rounded-lg bg-gray-200 items-center justify-center">
+            <Text className="text-gray-500">No image</Text>
+          </View>
+        )}
 
       {/* 📦 Content Container */}
       <View className="bg-white -mt-6 rounded-t-3xl px-5 pt-6 pb-10 flex-1">
